@@ -293,12 +293,17 @@ impl PlatformClient {
     }
 
     pub(crate) async fn sources(&self) -> Result<Vec<Source>, Error> {
-        self.request(|reply| Command::ListSources { reply }).await
+        let mut sources = self.request(|reply| Command::ListSources { reply }).await?;
+        sort_sources(&mut sources);
+        Ok(sources)
     }
 
     pub(crate) async fn destinations(&self) -> Result<Vec<Destination>, Error> {
-        self.request(|reply| Command::ListDestinations { reply })
-            .await
+        let mut destinations = self
+            .request(|reply| Command::ListDestinations { reply })
+            .await?;
+        sort_destinations(&mut destinations);
+        Ok(destinations)
     }
 
     pub(crate) fn source_changes_rx(&self) -> mpsc::UnboundedReceiver<SourceChange> {
@@ -414,6 +419,16 @@ impl PlatformClient {
     }
 }
 
+/// Backends enumerate ports in no defined order (CoreMIDI and ALSA collect
+/// them through a `HashMap`), so the client sorts by name, then by id.
+fn sort_sources(sources: &mut [Source]) {
+    sources.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.0.cmp(&b.id.0)));
+}
+
+fn sort_destinations(destinations: &mut [Destination]) {
+    destinations.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.0.cmp(&b.id.0)));
+}
+
 impl Drop for PlatformClient {
     fn drop(&mut self) {
         self.backend.on_drop(&self.cmd_tx);
@@ -447,5 +462,59 @@ mod tests {
             .expect("notify blocked on a full command channel");
         worker.join().unwrap();
         drop(cmd_rx);
+    }
+
+    fn source(id: u64, name: &str) -> Source {
+        Source {
+            id: PortId(id),
+            name: name.to_string(),
+            is_virtual: false,
+        }
+    }
+
+    fn destination(id: u64, name: &str) -> Destination {
+        Destination {
+            id: PortId(id),
+            name: name.to_string(),
+            is_virtual: false,
+        }
+    }
+
+    #[test]
+    fn sources_in_any_order_sort_by_name_then_id() {
+        let mut shuffled = vec![
+            source(9, "Pads"),
+            source(5, "Arp"),
+            source(2, "Pads"),
+            source(3, "Keyboard"),
+        ];
+        sort_sources(&mut shuffled);
+        let order: Vec<(&str, u64)> = shuffled
+            .iter()
+            .map(|s| (s.name(), s.id().to_bits()))
+            .collect();
+        assert_eq!(
+            order,
+            [("Arp", 5), ("Keyboard", 3), ("Pads", 2), ("Pads", 9)]
+        );
+    }
+
+    #[test]
+    fn destinations_in_any_order_sort_by_name_then_id() {
+        let mut shuffled = vec![
+            destination(9, "Pads"),
+            destination(5, "Arp"),
+            destination(2, "Pads"),
+            destination(3, "Keyboard"),
+        ];
+        sort_destinations(&mut shuffled);
+        let order: Vec<(&str, u64)> = shuffled
+            .iter()
+            .map(|d| (d.name(), d.id().to_bits()))
+            .collect();
+        assert_eq!(
+            order,
+            [("Arp", 5), ("Keyboard", 3), ("Pads", 2), ("Pads", 9)]
+        );
     }
 }

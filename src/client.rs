@@ -36,12 +36,12 @@ impl Client {
         })
     }
 
-    /// Enumerate the available sources from the platform.
+    /// Enumerate the available sources from the platform, sorted by name, then by id.
     pub async fn sources(&self) -> Result<Vec<Source>, Error> {
         self.inner.sources().await
     }
 
-    /// Enumerate the available destinations from the platform.
+    /// Enumerate the available destinations from the platform, sorted by name, then by id.
     pub async fn destinations(&self) -> Result<Vec<Destination>, Error> {
         self.inner.destinations().await
     }
