@@ -5,9 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.5.2
 
-- `Client::sources` and `Client::destinations` return ports sorted by name, then by id. CoreMIDI returned them in a new order on each call.
+- `Client::sources` and `Client::destinations` return ports sorted by name, then by id. CoreMIDI returned them in a new order on each call. (https://github.com/molenick/midi-io/pull/31)
 
 ## 0.5.1
 

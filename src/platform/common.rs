@@ -419,8 +419,6 @@ impl PlatformClient {
     }
 }
 
-/// Backends enumerate ports in no defined order (CoreMIDI and ALSA collect
-/// them through a `HashMap`), so the client sorts by name, then by id.
 fn sort_sources(sources: &mut [Source]) {
     sources.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.0.cmp(&b.id.0)));
 }
